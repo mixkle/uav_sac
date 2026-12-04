@@ -2,7 +2,7 @@
 
 This repository contains the final **N3-Dropped** method and its eight paper ablations. The actor controls only UAV motion. It aggregates locally sensed UE features, observes up to three neighboring UAVs without adjacency-vector inputs, and scales the commanded speed by the current hop count. User association is a separate SINR-guided Top-K rule. The online reward is coverage plus 0.1 times normalized throughput.
 
-[Paper draft (English and Chinese)](docs/paper_n3_dropped/manuscript_bilingual.md) · [Experimental protocol](docs/final_experiments.md) · [Results and ablation definitions](analysis/n3_dropped_paper_ablation_test/report.md)
+[Paper draft (English and Chinese)](docs/paper_n3_dropped/manuscript_bilingual.md) · [Model specification](docs/ENVIRONMENT_MODELING_N3_DROPPED.md) · [Experimental protocol](docs/final_experiments.md) · [Results and ablation definitions](analysis/n3_dropped_paper_ablation_test/report.md)
 
 | Component | Where to find it |
 |---|---|

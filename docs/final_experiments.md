@@ -1,5 +1,7 @@
 # 最终实验：N3-Dropped 与八组消融
 
+完整的场景、无线、观测、关联和训练定义见 [N3-Dropped 建模文档](ENVIRONMENT_MODELING_N3_DROPPED.md)。
+
 论文主方法的运行标识为 `M2-N3-DroppedNeighborAdj`。扩散 DPPO actor 只控制运动，使用最多三个邻居，不输入自身或邻居的直连邻接向量；逐 UE 编码并均值聚合全部感知集合。指数跳数缩放按执行前跳数算，关联使用动作前实测下行 SINR、移动后物理门控的一轮 Top-K。主方法 Best 来自 5,200,448 步；各组 Last 均为累计 10M。训练统一采用种子 0、中心 UE 初始化、移动 UE、18 UAV／150 UE、容量 10，奖励为 `coverage + 0.1 * normalized_throughput`。
 
 八组只在 [报告的实验组简介](../analysis/n3_dropped_paper_ablation_test/report.md#实验组简介) 所示机制上变化。两批分别为 **Gaussian、NoHop、U2、U4** 和 **NoUE、U3、BeaconTopK、RefillTopK**。两批组均从零训练，无示范、预训练或权重转移；首先训练到 1M，再从完整训练状态续训到累计 10M。两阶段的配置和哈希见 [manifest](../configs/n3_dropped_paper_ablation_10m/manifest.json)。

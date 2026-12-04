@@ -64,7 +64,7 @@ def action_moments(actor, obs, cfg, generator, repeats=64, positions=None, retur
 
 
 def evaluate(cfg, actor, seeds, output=None, *, traces=2, critic=None, action_seed=None,
-             moment_repeats=0, progress=None, greedy=False):
+             moment_repeats=0, progress=None, greedy=False, transition_observer=None):
     seeds = list(seeds)
     if not seeds:
         raise ValueError("Evaluation requires scenes")
@@ -93,6 +93,8 @@ def evaluate(cfg, actor, seeds, output=None, *, traces=2, critic=None, action_se
                 effective_rows, actual_rows = [], []
                 probe_generator = torch.Generator(device=next(actor.parameters()).device).manual_seed(982001+start)
                 for t in range(cfg.env.horizon):
+                    if transition_observer is not None:
+                        transition_observer('before', t, chosen, vector.envs)
                     if critic is not None:
                         values.append(critic.values(state).detach().cpu().numpy())
                     if moment_repeats and t % 20 == 0:
@@ -101,6 +103,8 @@ def evaluate(cfg, actor, seeds, output=None, *, traces=2, critic=None, action_se
                         moment_rows.append(moments);effective_rows.append(effective);actual_rows.append(actual)
                     action, chain = actor.sample(obs)
                     obs, state, reward, done, truncated, infos = vector.step(action)
+                    if transition_observer is not None:
+                        transition_observer('after', t, chosen, vector.envs)
                     for env, info in zip(vector.envs, infos):
                         info["near_hover_fraction"] = float((np.linalg.norm(env.actual_displacement, axis=1) < 1.).mean())
                     if chain is not None:

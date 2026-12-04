@@ -177,9 +177,13 @@ def build_observation(
     neighbor_slots,
     sinr_scale,
     relative_coordinates=False,
+    observation_self_adjacency=True,
+    observation_neighbor_adjacency=True,
+    observation_drop_neighbor_adjacency=False,
 ):
     u, m = association.shape
-    self_dim, neighbor_dim = 5 + u, 6 + u
+    self_dim = 5 + (u if observation_self_adjacency else 0)
+    neighbor_dim = 6 + (0 if observation_drop_neighbor_adjacency else u)
     bs_dim = 2 * len(bs_xy)
     fixed = np.zeros((u, self_dim + bs_dim + neighbor_slots * neighbor_dim), np.float32)
     offsets = np.zeros(u + 1, np.int64)
@@ -191,8 +195,9 @@ def build_observation(
             1,
         )
         fixed[i, 3], fixed[i, 4] = hops[i].min() / (u + 1), counts[i] / capacity
-        for j in range(u):
-            fixed[i, 5 + j] = adjacency[i, j]
+        if observation_self_adjacency:
+            for j in range(u):
+                fixed[i, 5 + j] = adjacency[i, j]
         for g in range(len(bs_xy)):
             origin_x = uav_xy[i, 0] if relative_coordinates else 0.0
             origin_y = uav_xy[i, 1] if relative_coordinates else 0.0
@@ -214,8 +219,11 @@ def build_observation(
             used[best] = True
             start = self_dim + bs_dim + slot * neighbor_dim
             fixed[i, start] = (best + 1) / u
-            for k in range(self_dim):
+            for k in range(5):
                 fixed[i, start + 1 + k] = fixed[best, k]
+            if observation_neighbor_adjacency:
+                for k in range(u):
+                    fixed[i, start + 6 + k] = adjacency[best, k]
             if relative_coordinates:
                 fixed[i, start + 1] = (uav_xy[best, 0] - uav_xy[i, 0]) / width
                 fixed[i, start + 2] = (uav_xy[best, 1] - uav_xy[i, 1]) / height

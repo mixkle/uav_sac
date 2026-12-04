@@ -51,6 +51,9 @@ class EnvConfig:
     boundary_penalty_weight: float = 0.0
     boundary_penalty_margin_m: float = 150.0
     neighbor_slots: int = 3
+    observation_self_adjacency: bool = True
+    observation_neighbor_adjacency: bool = True
+    observation_drop_neighbor_adjacency: bool = False
     # Historical checkpoints/configs used absolute BS and neighbor positions.
     observation_coordinates: str = "absolute"
     observation_history: str = "none"
@@ -82,11 +85,11 @@ class EnvConfig:
 
     @property
     def self_dim(self):
-        return 5 + self.num_uavs
+        return 5 + (self.num_uavs if self.observation_self_adjacency else 0)
 
     @property
     def neighbor_dim(self):
-        return 6 + self.num_uavs
+        return 6 + (0 if self.observation_drop_neighbor_adjacency else self.num_uavs)
 
     @property
     def fixed_obs_dim(self):
@@ -379,8 +382,16 @@ class Config:
         ):
             raise ValueError("Unknown environment/vector backend")
         if (not isinstance(e.neighbor_slots, int) or isinstance(e.neighbor_slots, bool)
-                or e.neighbor_slots < 1):
-            raise ValueError("neighbor_slots must be a positive integer")
+                or e.neighbor_slots < 0):
+            raise ValueError("neighbor_slots must be a nonnegative integer")
+        if not isinstance(e.observation_self_adjacency, bool):
+            raise ValueError("observation_self_adjacency must be a boolean")
+        if not isinstance(e.observation_neighbor_adjacency, bool):
+            raise ValueError("observation_neighbor_adjacency must be a boolean")
+        if not isinstance(e.observation_drop_neighbor_adjacency, bool):
+            raise ValueError("observation_drop_neighbor_adjacency must be a boolean")
+        if e.observation_drop_neighbor_adjacency and e.observation_neighbor_adjacency:
+            raise ValueError("Dropping neighbor adjacency requires observation_neighbor_adjacency=false")
         if e.observation_coordinates not in ("absolute", "relative"):
             raise ValueError("observation_coordinates must be absolute or relative")
         if a.name not in ("sac", "mappo", "matd3"):
@@ -438,6 +449,12 @@ class Config:
 
     def as_dict(self):
         data = asdict(self)
+        if self.env.observation_self_adjacency:
+            data["env"].pop("observation_self_adjacency")
+        if self.env.observation_neighbor_adjacency:
+            data["env"].pop("observation_neighbor_adjacency")
+        if not self.env.observation_drop_neighbor_adjacency:
+            data["env"].pop("observation_drop_neighbor_adjacency")
         for role in ("actor", "critic"):
             data["algo"][f"{role}_lr"] = self.algo.learning_rate(role)
         return data

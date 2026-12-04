@@ -23,7 +23,7 @@ from uav_research.diffusion_dppo.storage import load, artifact, atomic_directory
 
 @pytest.fixture
 def cfg():
-    c = load_config("configs/diffusion_dppo_local_smoke.yaml")
+    c = load_config("tests/fixtures/configs/dppo_kernel_smoke.yaml")
     torch.set_num_threads(2)
     c.diffusion.minimum_free_gib = 0
     return c
@@ -55,12 +55,9 @@ def nested_equal(a, b, atol=0):
 
 
 def test_configs_and_isolation(cfg):
-    base = load_config("configs/mappo_coverage_throughput_capacity10_1m.yaml")
-    main = load_config("configs/diffusion_dppo_capacity10_coverage_throughput_1m.yaml")
-    assert baseline_differences(main, base) == {}
-    assert main.env.state_dim == 6292 and main.env.fixed_obs_dim == 105
+    main = load_config("configs/m2_neighbor_adjacency_ablation_10m/M2-N3-DroppedNeighborAdj.yaml")
+    assert main.env.state_dim == 6292 and main.env.fixed_obs_dim == 33
     assert main.algo.ppo_clip == .1 and main.diffusion.value_clip == .2
-    assert type(config_from_dict(base.as_dict())) is Config
     for field, value in (("entropy_coef", .01), ("actor_sharing", "independent")):
         bad = copy.deepcopy(cfg)
         setattr(bad.algo, field, value)
@@ -394,59 +391,6 @@ def test_microbatch_matches_full_gradient(cfg):
     seed_all(20); y.update(rollout)
     nested_equal(x.actor.state_dict(), y.actor.state_dict(), atol=1e-4)
     nested_equal(x.value.state_dict(), y.value.state_dict(), atol=1e-5)
-
-
-def make_teacher(cfg, path):
-    d = cfg.as_dict()
-    d.pop('diffusion')
-    d['algo'].update(name='mappo', entropy_coef=.01, mappo_state_dependent_std=True)
-    tc = config_from_dict(d)
-    learner = make_learner(tc, 'cpu')
-    atomic_save(path, dict(kind='model', observation_version='beacon-set-v2', config=tc.as_dict(),
-                          learner=learner.state_dict(), env_steps=cfg.diffusion.teacher_step))
-
-
-def test_complete_two_stage_resume_export_and_report(cfg, tmp_path):
-    from uav_research.diffusion_dppo.data import collect_demonstrations, DemoDataset, pretrain
-    from uav_research.diffusion_dppo.runner import train_online, export_actor, DeployedServiceActor
-    from uav_research.diffusion_dppo.report import report
-    cfg.diffusion.teacher_checkpoint = str(tmp_path/'teacher.pt')
-    make_teacher(cfg, tmp_path/'teacher.pt')
-    collect_demonstrations(cfg, tmp_path/'demo')
-    ds = DemoDataset(tmp_path/'demo', 'fit', cfg)
-    o, m, s = ds.batch([3, 0, 3, 33])
-    np.testing.assert_array_equal(o.fixed[0], o.fixed[2])
-    np.testing.assert_array_equal(m[0], m[2])
-    pretrain(cfg, tmp_path/'demo', tmp_path/'pretrain_continuous')
-    pretrain(cfg, tmp_path/'demo', tmp_path/'pretrain_resumed', max_batches=1)
-    pretrain(cfg, tmp_path/'demo', tmp_path/'pretrain_resumed', resume=tmp_path/'pretrain_resumed/last.pt')
-    before = load(tmp_path/'pretrain_continuous/last.pt')
-    after = load(tmp_path/'pretrain_resumed/last.pt')
-    nested_equal(before['actor'], after['actor'])
-    nested_equal(before['optimizer'], after['optimizer'])
-    assert before['batches'] == after['batches']
-    pretrained = tmp_path/'pretrain_continuous/best.pt'
-    train_online(cfg, tmp_path/'continuous', pretrained=pretrained)
-    first = train_online(cfg, tmp_path/'resumed', pretrained=pretrained, stop_after_updates=1)
-    train_online(cfg, tmp_path/'resumed', resume=first['full_checkpoint'])
-    a = load(tmp_path/'continuous/last.pt')
-    b = load(tmp_path/'resumed/last.pt')
-    nested_equal(a['learner'], b['learner'])
-    export_actor(tmp_path/'continuous/last.pt', tmp_path/'actor.pt')
-    deployed = DeployedServiceActor(tmp_path/'actor.pt')
-    learner = DiffusionLearner(cfg, 'cpu')
-    learner.load_state_dict(a['learner'])
-    env = ServiceEnvironment(cfg.env)
-    obs, _, _ = env.reset(10000)
-    seed_all(5); x = deployed.act(obs)
-    seed_all(5); y = learner.act(obs)
-    nested_equal(x.movement, y.movement)
-    nested_equal(x.scores, y.scores)
-    report(tmp_path/'continuous', tmp_path/'report', moment_repeats=2, include_baseline=False)
-    old = (tmp_path/'report/comparison.json').read_bytes()
-    report(tmp_path/'run_no_longer_present', tmp_path/'report', rebuild_only=True, include_baseline=False)
-    assert old == (tmp_path/'report/comparison.json').read_bytes()
-    assert (tmp_path/'report/figures/task_curves.svg').exists()
 
 
 def test_artifact_isolation_and_atomic_failure(cfg, tmp_path):

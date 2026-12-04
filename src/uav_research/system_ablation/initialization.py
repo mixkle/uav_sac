@@ -19,6 +19,10 @@ def initialize(learner, override=None):
     for name in ('width','height','num_uavs','num_users','capacity','neighbor_slots',
                  'observation_history','observation_coordinates','history_motion_source'):
         if left['env'][name]!=right['env'][name]:raise ValueError('Actor input semantics changed: '+name)
+    for name in ('observation_self_adjacency', 'observation_neighbor_adjacency',
+                 'observation_drop_neighbor_adjacency'):
+        if getattr(cfg.env, name) != getattr(other.env, name):
+            raise ValueError('Actor input semantics changed: ' + name)
     so=options(other)
     for name in ('score_actions','ue_context','observation_scope',
                  'disable_noisy_score_to_motion','diffusion_init_mode'):

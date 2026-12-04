@@ -5,7 +5,7 @@ from numba import njit
 
 from .. import kernels
 from ..environment import UAVEnvironment, physical_links
-from ..topk_diagnostic import _ranked_candidates
+from ..topk_diagnostic import _ranked_candidates, _topk_and_fill
 from .observations import ServiceObservation, ServiceAction, stack
 
 
@@ -28,6 +28,23 @@ def resolve_topk(before, after, scores, capacity):
         if best >= 0:
             c[best, j] = 1
     return c, proposals, valid
+
+
+def local_link_scores(quality, threshold):
+    """Common monotone scale across all UAVs, using pre-motion measurements."""
+    return np.exp(-np.logaddexp(0., -(quality - threshold) / 10.))
+
+
+def refill_association(before, after, scores, capacity, compiled=True):
+    solver = _topk_and_fill if compiled else _topk_and_fill.py_func
+    p0, p1, proposals, valid, stats = solver(before, after, scores, capacity)
+    c = np.zeros(before.shape, dtype=np.int64)
+    served = np.flatnonzero(p1 >= 0)
+    c[p1[served], served] = 1
+    diagnostics = dict(refill_rounds=float(stats[3]), refill_proposals=float(stats[4]),
+                       refill_rejections=float(stats[5]),
+                       refill_recovered_users=float(len(served) - np.count_nonzero(p0 >= 0)))
+    return c, proposals, valid, diagnostics
 
 
 class ServiceEnvironment(UAVEnvironment):
@@ -146,20 +163,27 @@ class ServiceEnvironment(UAVEnvironment):
             before[i, ids] = True
         previous_owner = self.owner()
         from ..system_ablation.settings import options
-        if options(self.cfg)['association'] == 'sinr_topk':
-            # Frozen PRE-move local rule, same timing as learned scores.
-            z = (self.Y-self.cfg.sinr_threshold_db)/10.
-            scores = np.exp(-np.logaddexp(0.,-z))
+        rule = options(self.cfg)['association']
+        if rule in ('sinr_topk', 'sinr_refill_topk'):
+            scores = local_link_scores(self.Y, self.cfg.sinr_threshold_db)
+        elif rule == 'beacon_topk':
+            scores = local_link_scores(self.uplink, self.cfg.sensing_threshold_db)
         self._move(action.movement)
         return before, scores, previous_owner
 
     def finish(self, prepared, links):
         before, scores, previous_owner = prepared
         h, after = self._graph(links, None)
-        solver = resolve_topk if self.cfg.backend == "numba" else resolve_topk.py_func
-        c, proposals, valid = solver(before, after, scores, self.cfg.capacity)
         from ..system_ablation.settings import options
-        if options(self.cfg)['association'] == 'centralized_greedy':
+        rule = options(self.cfg)['association']
+        refill = {}
+        if rule == 'sinr_refill_topk':
+            c, proposals, valid, refill = refill_association(
+                before, after, scores, self.cfg.capacity, self.cfg.backend == 'numba')
+        else:
+            solver = resolve_topk if self.cfg.backend == "numba" else resolve_topk.py_func
+            c, proposals, valid = solver(before, after, scores, self.cfg.capacity)
+        if rule == 'centralized_greedy':
             # Explicit reference: new candidates after movement, global greedy
             # ordering, unlike the one-round pre-move protocol.
             associate = kernels.associate if self.cfg.backend == 'numba' else kernels.associate.py_func
@@ -175,11 +199,13 @@ class ServiceEnvironment(UAVEnvironment):
         ended_ages = self.service_age[ended]
         self.service_age = np.where(same, self.service_age + 1, served.astype(np.int64))
         self.last_owner = np.where(served, owner, self.last_owner)
+        initial_served = c.sum() - refill.get('refill_recovered_users', 0.)
+        proposal_count = proposals.sum() + refill.get('refill_proposals', 0.)
         self.service_diagnostics = dict(
-            proposal_count=float(proposals.sum()),
-            proposal_acceptance=float(c.sum() / max(1, proposals.sum())),
+            proposal_count=float(proposal_count),
+            proposal_acceptance=float(c.sum() / max(1, proposal_count)),
             invalidated_proposals=float((proposals & ~valid).sum()),
-            duplicate_proposals=float(valid.sum() - c.sum()),
+            duplicate_proposals=float(valid.sum() - initial_served),
             unscored_waiting_edges=float((after & ~before).sum()),
             over_capacity_fraction=float((before.sum(1) > self.cfg.capacity).mean()),
             multi_candidate_fraction=float((before.sum(0) >= 2).mean()),
@@ -192,7 +218,8 @@ class ServiceEnvironment(UAVEnvironment):
             completed_service_duration_max=float(ended_ages.max()) if len(ended_ages) else 0.,
             service_age_mean=float(self.service_age[served].mean()) if served.any() else 0.,
             score_mean=float(scores[before].mean()) if before.any() else 0.,
-            score_std=float(scores[before].std()) if before.any() else 0.)
+            score_std=float(scores[before].std()) if before.any() else 0.,
+            **refill)
         self._install(*links, self._graph(links, c))
         self.proposals, self.last_scores = proposals, scores
         return self.obs.copy(), self.state.copy(), self.info["reward"], self.t == self.cfg.horizon, False, self.info.copy()

@@ -138,10 +138,11 @@ def contract(cfg):
     run_semantics = {k: getattr(cfg.run, k) for k in ("seed", "num_envs", "eval_interval",
         "validation_seeds", "test_seeds", "evaluation_policy", "evaluation_action_seed",
         "best_metric", "deterministic")}
-    env = asdict(cfg.env)
+    serialized = cfg.as_dict()
+    env = serialized["env"]
     # Omit newly added legacy defaults to preserve hashes/contracts of old runs.
     if env["motion_scaling"] == dict(enabled=False, min_ratio=.25, hop_growth=.4):
         env.pop("motion_scaling")
     if env["history_motion_source"] == "command":
         env.pop("history_motion_source")
-    return dict(env=env, algo=cfg.as_dict()["algo"], diffusion=d, run=run_semantics)
+    return dict(env=env, algo=serialized["algo"], diffusion=d, run=run_semantics)

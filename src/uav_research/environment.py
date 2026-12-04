@@ -318,6 +318,9 @@ class UAVEnvironment:
                 e.neighbor_slots,
                 e.sinr_scale_db,
                 e.observation_coordinates == "relative",
+                e.observation_self_adjacency,
+                e.observation_neighbor_adjacency,
+                e.observation_drop_neighbor_adjacency,
             )
         )
         if e.observation_history == "one_step":

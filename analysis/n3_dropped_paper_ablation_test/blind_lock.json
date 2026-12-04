@@ -1,0 +1,219 @@
+{
+  "scenes": [
+    920000,
+    920001,
+    920002,
+    920003,
+    920004,
+    920005,
+    920006,
+    920007,
+    920008,
+    920009,
+    920010,
+    920011,
+    920012,
+    920013,
+    920014,
+    920015,
+    920016,
+    920017,
+    920018,
+    920019,
+    920020,
+    920021,
+    920022,
+    920023,
+    920024,
+    920025,
+    920026,
+    920027,
+    920028,
+    920029,
+    920030,
+    920031,
+    920032,
+    920033,
+    920034,
+    920035,
+    920036,
+    920037,
+    920038,
+    920039,
+    920040,
+    920041,
+    920042,
+    920043,
+    920044,
+    920045,
+    920046,
+    920047,
+    920048,
+    920049,
+    920050,
+    920051,
+    920052,
+    920053,
+    920054,
+    920055,
+    920056,
+    920057,
+    920058,
+    920059,
+    920060,
+    920061,
+    920062,
+    920063,
+    920064,
+    920065,
+    920066,
+    920067,
+    920068,
+    920069,
+    920070,
+    920071,
+    920072,
+    920073,
+    920074,
+    920075,
+    920076,
+    920077,
+    920078,
+    920079,
+    920080,
+    920081,
+    920082,
+    920083,
+    920084,
+    920085,
+    920086,
+    920087,
+    920088,
+    920089,
+    920090,
+    920091,
+    920092,
+    920093,
+    920094,
+    920095,
+    920096,
+    920097,
+    920098,
+    920099
+  ],
+  "action_seeds": [
+    992001,
+    992002,
+    992003
+  ],
+  "runs": {
+    "M2-N3-DroppedNeighborAdj": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/m2_neighbor_adjacency_ablation_10m/M2-N3-DroppedNeighborAdj_seed0/best.pt",
+        "sha256": "5ac96c6f0e07daf9ad2fbe69c526dda1ae1d18d2db452d96e960e5331863b4c5",
+        "env_steps": 5200448
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/m2_neighbor_adjacency_ablation_10m/M2-N3-DroppedNeighborAdj_seed0/last.pt",
+        "sha256": "ee7d38505b62846782f3010a2a50ca5816a6b6e0b00d689e2903f7a2a7b93760",
+        "env_steps": 10000000
+      }
+    },
+    "N3-Dropped-Gaussian": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-Gaussian_seed0/best.pt",
+        "sha256": "fdf1a0874dbf70eb53ecb1e461ad9d0fd79ab7189eb67c46316b5a54c1ef957b",
+        "env_steps": 651264
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-Gaussian_seed0/last.pt",
+        "sha256": "eb0994c62ab8d01c30a21bc5affd4029ed5e294cb7b7cb618110977e6ae54c39",
+        "env_steps": 10000000
+      }
+    },
+    "N3-Dropped-NoHop": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-NoHop_seed0/best.pt",
+        "sha256": "b85df6379bc49406730b0c306246620ea9a4203c3fd7825ee7572d269a04bb1d",
+        "env_steps": 2701888
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-NoHop_seed0/last.pt",
+        "sha256": "f7f2e65e75375b7106d3992b2dde408e9d8d7db795802281ae1c0fc21f3006aa",
+        "env_steps": 10000000
+      }
+    },
+    "N3-Dropped-U2": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-U2_seed0/best.pt",
+        "sha256": "abd8c25edc06490f6dd4f3917dc2987a30a42d3371ebe51be13cd8e68d98b023",
+        "env_steps": 7400000
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-U2_seed0/last.pt",
+        "sha256": "c366687211cf6b4ff6eaccbd6be0aa3365597c8242ef95955fd1dab715ec45d1",
+        "env_steps": 10000000
+      }
+    },
+    "N3-Dropped-U4": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-U4_seed0/best.pt",
+        "sha256": "cd41541bbbf7670a2249ea58c8610ec5129aebf7dcd7901632117b550c99140b",
+        "env_steps": 2050624
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-U4_seed0/last.pt",
+        "sha256": "09a65290836c72895450fbcd35740b87af1016857053d9f246df99218446041b",
+        "env_steps": 10000000
+      }
+    },
+    "N3-Dropped-NoUE": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-NoUE_seed0/best.pt",
+        "sha256": "cc4909ea02aaf44ef1b04add56e856b25fc7de9f1f76014433e38dc70ab91dba",
+        "env_steps": 9200192
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-NoUE_seed0/last.pt",
+        "sha256": "7767674f2cf020db899aa040668208753289dd5f988318239e9aa31233378272",
+        "env_steps": 10000000
+      }
+    },
+    "N3-Dropped-U3": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-U3_seed0/best.pt",
+        "sha256": "6642fb5f0580594eaebd75fabaa4799302e35d81a95016b96ee6b4b3c08eaa60",
+        "env_steps": 4801088
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-U3_seed0/last.pt",
+        "sha256": "c55eb32c85a589cdcc83180e2a732d819244494f4a4e7a68ac58c180a73a34a9",
+        "env_steps": 10000000
+      }
+    },
+    "N3-Dropped-BeaconTopK": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-BeaconTopK_seed0/best.pt",
+        "sha256": "e48665521dc091f47cd7b91d522e505df470c3d6130214b3fd9d1a8a382584c8",
+        "env_steps": 4901440
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-BeaconTopK_seed0/last.pt",
+        "sha256": "f65d1862cd42a3f095778dd463177290f380cb99bcb3fce30fe19d25f2bca971",
+        "env_steps": 10000000
+      }
+    },
+    "N3-Dropped-RefillTopK": {
+      "best": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-RefillTopK_seed0/best.pt",
+        "sha256": "a882bc876d540b36fc6f683fd8f5210579a2b10155d5af1e233331ec38ca96cf",
+        "env_steps": 5300800
+      },
+      "last": {
+        "path": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-RefillTopK_seed0/last.pt",
+        "sha256": "f1a0c3bbe8aadc6ae845e18583dc26dba915582b02e5fdc2723bbe8e419f1069",
+        "env_steps": 10000000
+      }
+    }
+  }
+}

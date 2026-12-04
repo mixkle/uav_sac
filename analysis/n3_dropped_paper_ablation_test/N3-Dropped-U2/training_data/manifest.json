@@ -1,0 +1,15 @@
+{
+  "env_steps": 10000000,
+  "updates": 4884,
+  "optimizer_steps": 195360,
+  "best_score": 0.91045625,
+  "best_step": 7400000,
+  "elapsed_seconds": 73712.4754471071,
+  "full_checkpoint": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_paper_ablation_10m/N3-Dropped-U2_seed0/checkpoints/full_010000000",
+  "status": "complete",
+  "evaluation_seconds": 10267.11550040543,
+  "io_seconds": 735.6686103772372,
+  "peak_rss_mib": 1524.7578125,
+  "sum_process_peak_rss_mib": 1524.7578125,
+  "peak_gpu_mib": 337.49365234375
+}

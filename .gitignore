@@ -1,40 +1,25 @@
-.venv/
-.venv-dppo-compat/
+.venv*/
 __pycache__/
 *.py[cod]
 *.nbc
 *.nbi
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
 .cache/
+.locks/
 build/
 dist/
 runs/
-# Publish readable reports and plots; raw arrays and weights use Release assets.
-analysis/**
-!analysis/**/
-!analysis/**/*.md
-!analysis/**/*.json
-!analysis/**/*.csv
-!analysis/**/*.yaml
-!analysis/**/*.py
-!analysis/**/*.txt
-!analysis/**/*.log
-!analysis/**/*.png
-!analysis/**/*.svg
-.ruff_cache/
-
-# Local reference papers and private configuration.
-*.pdf
-!analysis/**/*.pdf
+acceptance/
+*.pt
+*.npz
+*.tar
+*.tar.gz
 .env
 .env.*
-!.env.example
 *.pem
 *.key
-
-# Local GitHub credentials.
 Github_token.txt
-
-# Windows download metadata.
 *:Zone.Identifier
+/analysis/n3_dropped_paper_ablation_test/*/test/

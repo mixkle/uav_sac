@@ -1,13 +1,8 @@
 """Frozen checkpoints, per-scene late metrics, paired bootstrap and rebuild."""
-import csv,json,copy
+import csv,gzip,json
 from pathlib import Path
 import numpy as np
-from ..runtime import atomic_json,seed_all
-from ..topk_diagnostic import file_hash
-from ..diffusion_dppo.storage import load,configure,Progress
-from ..diffusion_dppo.config import from_dict
-from ..diffusion_dppo.learner import DiffusionLearner
-from ..diffusion_dppo.evaluation import evaluate
+from ..runtime import atomic_json
 
 GROUPS={
  'A_actor_type':['G0','A1','A3','A4','A5'],
@@ -18,7 +13,7 @@ GROUPS={
  'F_interactions':['G0','B4','A3','F1a','D4','F2a']}
 
 
-def episode_metrics(data,names,seeds):
+def episode_metrics(data,names,seeds,env=None):
  a=dict(zip(names,data.transpose(2,0,1)));c=a['coverage'];h=c.shape[1]
  rows=[]
  for i,scene in enumerate(seeds):
@@ -26,6 +21,13 @@ def episode_metrics(data,names,seeds):
   row=dict(scene_seed=int(scene),episode_return=float(a['reward'][i].sum()),
       final_coverage=float(x[-1]),final_throughput_mbps=float(rate[-1]),
       mean_coverage=float(x.mean()),mean_throughput_mbps=float(rate.mean()))
+  if env and {'num_uavs','max_speed','dt','uav_boundary'} <= env.keys():
+   if env['uav_boundary']=='reflect' and 'effective_action_norm_mean' in a:
+    row['full_flight_total_km']=float(a['effective_action_norm_mean'][i].sum()
+       *env['max_speed']*env['dt']*env['num_uavs']/1000)
+   elif env['uav_boundary']=='clip' and 'actual_speed_mean' in a:
+    row['full_flight_total_km']=float(a['actual_speed_mean'][i].sum()
+       *env['dt']*env['num_uavs']/1000)
   row['formation_step']=int(np.flatnonzero(x>=x[-min(100,h):].mean()-1e-12)[0]+1)
   row['early51_150_coverage']=float(x[50:min(150,h)].mean()) if h>50 else None
   row['maintain_coverage']=float(x[-min(100,h):].mean()-x[50:150].mean()) if h>=150 else None
@@ -54,7 +56,8 @@ def episode_metrics(data,names,seeds):
               'uav_nearest_neighbor_mean','uav_close_neighbor_fraction','boundary_distance_mean',
               'discovery_fraction','proposal_count','duplicate_proposals','score_mean','score_std',
               'score_saturation_fraction','movement_latent_norm_mean','movement_latent_std',
-              'score_latent_std','observed_count_mean','candidate_count_mean'):
+              'score_latent_std','observed_count_mean','candidate_count_mean',
+              'refill_rounds','refill_proposals','refill_rejections','refill_recovered_users'):
    if key in a:row['last100_'+key]=float(a[key][i,-min(100,h):].mean())
   rows.append(row)
  return rows
@@ -67,53 +70,15 @@ def write_csv(path,rows):
   w=csv.DictWriter(f,fieldnames=keys);w.writeheader();w.writerows(rows)
 
 
-def collect_run(run,output,device='cpu',split='validation',action_seeds=(880001,),kinds=('step0','best','last'),moments=0):
- run,output=Path(run),Path(output)
- sources=[]
- for kind in kinds:
-  path=run/(kind+'.pt')
-  if not path.exists():raise FileNotFoundError(path)
-  digest=file_hash(path)
-  data=load(path,kinds={'dppo_model'})
-  cfg=from_dict(data['config']);cfg.run.device=device;cfg.diffusion.actor_update_devices=[]
-  chosen=cfg.run.validation_seeds if split=='validation' else cfg.run.test_seeds
-  configure(cfg);seed_all(cfg.run.seed)
-  learner=DiffusionLearner(cfg,device);learner.load_state_dict(data['learner']);learner.actor.eval()
-  for action_seed in action_seeds:
-   target=output/split/kind/str(action_seed)
-   provenance=dict(checkpoint=str(path),sha256=digest,kind=kind,
-    env_steps=data['env_steps'],run_id=cfg.diffusion.ablation['run_id'],
-    split=split,scene_seeds=chosen,action_seed=action_seed,
-    initialization=data.get('provenance',{}),config=cfg.as_dict(),
-    actor_parameters=sum(p.numel() for p in learner.actor.parameters()))
-   if (target/'provenance.json').exists():
-    saved=json.loads((target/'provenance.json').read_text())
-    if any(saved[k]!=provenance[k] for k in ('sha256','scene_seeds','action_seed')):
-     raise ValueError('Evaluation source changed; choose a new output directory')
-    if (target/'complete.json').exists():
-     sources.append(str(target));continue
-   evaluate(cfg,learner.actor,chosen,target,critic=learner,moment_repeats=moments,
-            action_seed=action_seed,traces=2)
-   if file_hash(path)!=digest:raise ValueError('Model changed during frozen evaluation')
-   atomic_json(target/'provenance.json',provenance)
-   atomic_json(target/'complete.json',dict(status='complete'))
-   sources.append(str(target))
- # Save numerical training logs for rebuild; avoid copying model weights.
- import shutil
- for name in ('metrics.csv','validation.csv','metadata.json','manifest.json','config.yaml'):
-  if (run/name).exists():
-   dest=output/'training_data';dest.mkdir(exist_ok=True);shutil.copy2(run/name,dest/name)
- return sources
-
-
-def rebuild(root,comparisons_extra=(),groupings=None):
+def rebuild(root,comparisons_extra=(),groupings=None, *,
+            plot_split='validation', plot_checkpoints=('last',), plot_action_seed=880001):
  root=Path(root);records=[];scene_rows=[];series={};provenance=[]
  for path in sorted(root.glob('*/validation/*/*/step_metrics.npz'))+sorted(root.glob('*/test/*/*/step_metrics.npz')):
   target=path.parent
   if not (target/'complete.json').exists():continue
   source=json.loads((target/'provenance.json').read_text());provenance.append(source)
   with np.load(path,allow_pickle=False) as z:
-   per=episode_metrics(z['metrics'],z['names'].tolist(),z['scene_seeds'])
+   per=episode_metrics(z['metrics'],z['names'].tolist(),z['scene_seeds'],source.get('config',{}).get('env'))
    series[(source['run_id'],source['kind'],source['split'],source['action_seed'])]=(z['metrics'].copy(),z['names'].tolist())
   critic=target/'critic_predictions.npz'
   if critic.exists():
@@ -138,6 +103,9 @@ def rebuild(root,comparisons_extra=(),groupings=None):
   draws=np.random.default_rng(950001).integers(len(by_scene),size=(2000,len(by_scene)))
   summary=dict(run_id=group,checkpoint=kind,split=split,online_steps=subset[0]['online_steps'],scenes=len(by_scene),
        action_repetitions=len({r['action_seed'] for r in subset}))
+  actor_parameters={p['actor_parameters'] for p in provenance
+      if (p['run_id'],p['kind'],p['split'])==(group,kind,split) and 'actor_parameters' in p}
+  if len(actor_parameters)==1:summary['actor_parameters']=actor_parameters.pop()
   for k,v in averaged.items():
    summary[k]=float(v.mean()) if np.isfinite(v).all() else None
    if np.isfinite(v).all():
@@ -145,11 +113,7 @@ def rebuild(root,comparisons_extra=(),groupings=None):
   records.append(summary)
  write_csv(root/'metrics/unified_best_last.csv',records);write_csv(root/'metrics/per_scene_action.csv',scene_rows)
  paired=[]
- comparisons=[('A1','G0'),('A3','A1'),('A3','G0'),('A3','A5'),('A3','A4'),('A4','G0'),('A5','G0'),
-  ('G0','B2'),('G0','B3'),('G0','B4'),('G0','B5'),('C3','C2'),('G0','C3'),
-  ('G0','C2'),('G0','C4'),('G0','D2'),('G0','D3'),('D4','D3'),('G0','D4'),
-  ('E2','G0'),('E3','E2'),('F1a','A3'),('F2a','A3'),('F1a','B4'),('F2a','D4')]
- comparisons+=list(comparisons_extra)
+ comparisons=list(comparisons_extra)
  for split in ('validation','test'):
   for kind in ('step0','best','last'):
    for left,right in comparisons:
@@ -164,61 +128,44 @@ def rebuild(root,comparisons_extra=(),groupings=None):
      x=a[1][metric]-b[1][metric];lo,hi=np.quantile(x[draws].mean(1),[.025,.975])
      paired.append(dict(comparison=left+' - '+right,checkpoint=kind,split=split,metric=metric,
        difference=float(x.mean()),low=float(lo),high=float(hi)))
-   for label,terms in [('I_Hop',[('A3',1),('F1a',-1),('G0',-1),('B4',1)]),
-                       ('I_score',[('A3',1),('F2a',-1),('G0',-1),('D4',1)])]:
-    sets=[per_scene.get((g,kind,split)) for g,_ in terms]
-    if any(s is None for s in sets):continue
-    if any(s[0]!=sets[0][0] for s in sets):raise ValueError('Unpaired interaction scenes')
-    draws=np.random.default_rng(950001).integers(len(sets[0][0]),size=(2000,len(sets[0][0])))
-    for metric in ('last100_coverage','last100_throughput_mbps'):
-     x=sum(s[1][metric]*term[1] for s,term in zip(sets,terms));lo,hi=np.quantile(x[draws].mean(1),[.025,.975])
-     paired.append(dict(comparison=label,checkpoint=kind,split=split,metric=metric,
-       difference=float(x.mean()),low=float(lo),high=float(hi)))
  write_csv(root/'metrics/paired_differences.csv',paired)
  atomic_json(root/'sources.json',provenance)
- render(root,records,series,groupings)
- lines=['# Diffusion / Gaussian 1M 系统消融','',
- '主要比较last；best按验证后100步覆盖率选取，覆盖数值相等时按后100步吞吐。G0在A–F中只训练一次。',
- '标准差逐轨迹计算，再在场景内平均动作重复，最后平均场景。区间为2000次场景bootstrap，不代表训练种子置信区间。',
- 'formation_step为首次达到自身后100步平均覆盖；另报90%自身均值和60%连续10步。回报是400步未折扣奖励之和。',
- 'A4只加载G0 best actor并重置critic/Adam；A3/A5额外拥有教师、示范和BC成本。',
- 'D2/E3为动作后集中式贪婪参考，非最优上界；E组为全局信息oracle，非可部署局部执行。','',
- '| 组 | checkpoint | 集合 | 后100覆盖 | 后100σ pp | 终态覆盖 | 后100吞吐Mbps | 终态吞吐Mbps | 回报 |','|---|---|---|---:|---:|---:|---:|---:|---:|']
- for r in records:
-  lines.append(f"| {r['run_id']} | {r['checkpoint']} | {r['split']} | {r['last100_coverage']:.3%} | {r['last100_coverage_std_pp']:.3f} | {r['final_coverage']:.3%} | {r['last100_throughput_mbps']:.3f} | {r['final_throughput_mbps']:.3f} | {r['episode_return']:.3f} |")
- lines+=['','未出现的组是尚未训练或尚未评估，不填造指标。单种子1M用于定位瓶颈，不能作为性能上限证明。']
- (root/'report.md').write_text('\n'.join(lines)+'\n')
+ render(root,records,series,groupings,plot_split,plot_checkpoints,plot_action_seed)
  return records
 
 
-def render(root,records,series,groupings=None):
+def render(root,records,series,groupings=None,plot_split='validation',
+           plot_checkpoints=('last',),plot_action_seed=880001):
  import matplotlib.pyplot as plt
  from ..plotting import style,save_figure
  style()
- colors=['#009E73','#0072B2','#E69F00','#333333','#56B4E9','#D55E00']
- styles=['-','--','-.',':','-','--']
+ colors=['#009E73','#0072B2','#E69F00','#333333','#56B4E9','#D55E00','#806140','#777777']
+ styles=['-','--','-.',':','-','--',(0,(7,2,1,2)),(0,(3,2,1,2,1,2))]
  for label,groups in (GROUPS if groupings is None else groupings).items():
-  fig,axes=plt.subplots(1,3,figsize=(13,3.7))
-  present=False
-  for i,g in enumerate(groups):
-   hits=[v for (name,k,s,_),v in series.items() if name==g and k=='last' and s=='validation']
-   if not hits:continue
-   present=True
-   for ax,key,scale in zip(axes,('coverage','throughput_bps','reward'),(100,1e-6,1)):
-    x=np.mean([v[0][:,:,v[1].index(key)].mean(0) for v in hits],0)
-    ax.plot(np.arange(1,len(x)+1),x*scale,label=g,color=colors[i%len(colors)],linestyle=styles[i%len(styles)])
-    ax.set(xlabel='Environment step',ylabel=key)
-  if present:
-   axes[0].legend();save_figure(fig,root/'figures'/label,'last_episode_curves')
-  else:plt.close(fig)
+  for checkpoint in plot_checkpoints:
+   fig,axes=plt.subplots(1,3,figsize=(13,3.7))
+   present=False
+   for i,g in enumerate(groups):
+    hits=[v for (name,k,s,_),v in series.items() if name==g and k==checkpoint and s==plot_split]
+    if not hits:continue
+    present=True
+    for ax,key,scale in zip(axes,('coverage','throughput_bps','reward'),(100,1e-6,1)):
+     x=np.mean([v[0][:,:,v[1].index(key)].mean(0) for v in hits],0)
+     ax.plot(np.arange(1,len(x)+1),x*scale,label=g,color=colors[i%len(colors)],linestyle=styles[i%len(styles)])
+     ax.set(xlabel='Environment step',ylabel=key)
+   if present:
+    axes[0].legend(fontsize=6);save_figure(fig,root/'figures'/label,checkpoint+'_episode_curves')
+   else:plt.close(fig)
   # Separate reward/coverage and policy/critic optimization curves.
   for log,metrics in [('validation.csv',('last100_coverage','last100_throughput_bps','return','coverage')),
                       ('metrics.csv',('actor_loss','value_loss','ppo_approx_kl','ppo_clip_fraction'))]:
    fig,axes=plt.subplots(2,2,figsize=(10,6));present=False
    for i,g in enumerate(groups):
     path=root/g/'training_data'/log
-    if not path.exists():continue
-    with path.open() as f:rows=list(csv.DictReader(f))
+    compressed=path.with_suffix('.csv.gz')
+    if not path.exists() and not compressed.exists():continue
+    stream=path.open() if path.exists() else gzip.open(compressed,'rt')
+    with stream as f:rows=list(csv.DictReader(f))
     if not rows:continue
     present=True
     for ax,key in zip(axes.flat,metrics):
@@ -229,7 +176,7 @@ def render(root,records,series,groupings=None):
    else:plt.close(fig)
  # Reuse immutable trace topology helper rather than resampling trajectories.
  # Topology is handled by a dedicated simple renderer for schema stability.
- for path in root.glob('*/validation/*/880001/trace_*.npz'):
+ for path in root.glob(f'*/{plot_split}/*/{plot_action_seed}/trace_*.npz'):
   kind=path.parts[-3]
   if kind not in ('best','last'):continue
   with np.load(path,allow_pickle=False) as z:
@@ -253,7 +200,7 @@ def render(root,records,series,groupings=None):
       title=f't={t}; coverage={served.mean():.1%}; online={connected.sum()}/{len(u)}',aspect='equal')
    axes[0].legend(fontsize=6,loc='lower right')
    save_figure(fig,root/'figures'/path.parts[-5],path.stem+'_'+kind)
- for path in root.glob('*/validation/*/880001/critic_predictions.npz'):
+ for path in root.glob(f'*/{plot_split}/*/{plot_action_seed}/critic_predictions.npz'):
   with np.load(path,allow_pickle=False) as z:
    fig,axes=plt.subplots(1,2,figsize=(10,3.6))
    for ax,keys in zip(axes,[('predicted','mc_return'),('predicted_average','mc_average')]):

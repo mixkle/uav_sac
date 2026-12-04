@@ -74,8 +74,15 @@ def atomic_directory(path):
 
 
 def observation_version(cfg):
-    return ("service-set5-executed-history-v2" if cfg.env.history_motion_source == "post_reflection_displacement"
+    base = ("service-set5-executed-history-v2" if cfg.env.history_motion_source == "post_reflection_displacement"
             else OBSERVATION_VERSION)
+    if not cfg.env.observation_self_adjacency:
+        base += "-no-self-adjacency"
+    if cfg.env.observation_drop_neighbor_adjacency:
+        base += "-dropped-neighbor-adjacency"
+    elif not cfg.env.observation_neighbor_adjacency:
+        base += "-masked-neighbor-adjacency"
+    return base
 
 
 def artifact(cfg, phase, **data):

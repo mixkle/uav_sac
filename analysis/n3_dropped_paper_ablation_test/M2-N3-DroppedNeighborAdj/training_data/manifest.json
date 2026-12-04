@@ -1,0 +1,15 @@
+{
+  "env_steps": 10000000,
+  "updates": 4884,
+  "optimizer_steps": 195360,
+  "best_score": 0.9105583333333334,
+  "best_step": 5200448,
+  "elapsed_seconds": 72263.142553173,
+  "full_checkpoint": "/mnt/disk2/dym/uav_sac/runs/m2_neighbor_adjacency_ablation_10m/M2-N3-DroppedNeighborAdj_seed0/checkpoints/full_010000000",
+  "status": "complete",
+  "evaluation_seconds": 10113.214718202129,
+  "io_seconds": 755.0476116593927,
+  "peak_rss_mib": 1531.8828125,
+  "sum_process_peak_rss_mib": 1531.8828125,
+  "peak_gpu_mib": 367.2021484375
+}

@@ -42,6 +42,7 @@ export TRITON_CACHE_DIR="$UAV_DATA_ROOT/.cache/triton"
 export PYTHONPYCACHEPREFIX="$UAV_DATA_ROOT/.cache/pycache"
 export PYTHONUSERBASE="$uav_dppo_root/.local"
 export PYTHONNOUSERSITE=1
+export PYTHONPATH="$uav_dppo_root/src${PYTHONPATH:+:$PYTHONPATH}"
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS="${UAV_TORCH_THREADS:-4}"
 export OMP_NUM_THREADS="${UAV_TORCH_THREADS:-4}"

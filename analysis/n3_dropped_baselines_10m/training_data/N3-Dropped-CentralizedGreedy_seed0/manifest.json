@@ -1,0 +1,15 @@
+{
+  "env_steps": 10000000,
+  "updates": 4884,
+  "optimizer_steps": 195360,
+  "best_score": 0.9173229166666667,
+  "best_step": 5450304,
+  "elapsed_seconds": 69726.08938174322,
+  "full_checkpoint": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_baselines_10m/N3-Dropped-CentralizedGreedy_seed0/checkpoints/full_010000000",
+  "status": "complete",
+  "evaluation_seconds": 9804.488159719855,
+  "io_seconds": 791.2782256416976,
+  "peak_rss_mib": 1559.03125,
+  "sum_process_peak_rss_mib": 1559.03125,
+  "peak_gpu_mib": 367.560546875
+}

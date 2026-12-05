@@ -1,0 +1,10 @@
+{
+  "source_run": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_baselines_1m/N3-Dropped-IPPO_seed0",
+  "source_checkpoint": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_baselines_1m/N3-Dropped-IPPO_seed0/checkpoints/full_001000000",
+  "source_checkpoint_sha256": "1b8644f5ac6f534d657bee470c9183987d5f58ca3ab39f0970a1792d1197da3f",
+  "source_steps": 1000000,
+  "source_updates": 489,
+  "total_steps": 10000000,
+  "additional_steps": 9000000,
+  "note": "Copied CSV prefix and original step0; full state resumes via --resume. No pretraining."
+}

@@ -1,0 +1,10 @@
+{
+  "source_run": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_baselines_1m/N3-Dropped-CentralizedGreedy_seed0",
+  "source_checkpoint": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_baselines_1m/N3-Dropped-CentralizedGreedy_seed0/checkpoints/full_001000000",
+  "source_checkpoint_sha256": "5f770a02402063e83410f0ac172c06f8ddb6756b00d8be2346fb3b0ce2b34993",
+  "source_steps": 1000000,
+  "source_updates": 489,
+  "total_steps": 10000000,
+  "additional_steps": 9000000,
+  "note": "Copied CSV prefix and original step0; full state resumes via --resume. No pretraining."
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "gaussian-ippo-blind-test.tar.gz",
+    "size": 415253166,
+    "sha256": "7689a8a712f61e1c7ca6536e9a79b681d49ea50b363bedfaf995ff7088d3cbfb",
+    "shards": 6,
+    "files": 54,
+    "run_id": "N3-Dropped-IPPO"
+  },
+  {
+    "name": "centralized-greedy-blind-test.tar.gz",
+    "size": 290840828,
+    "sha256": "8c28b6f945a1dfb91968e9928698430e7b76479b0ec92b449316b8f63acf4aab",
+    "shards": 6,
+    "files": 54,
+    "run_id": "N3-Dropped-CentralizedGreedy"
+  },
+  {
+    "name": "heuristic-deployment-blind-test.tar.gz",
+    "size": 175684527,
+    "sha256": "9a32e65ba9248b4dc7d1239713ecba756dd17445961e2da379189394837b5efb",
+    "shards": 3,
+    "files": 24,
+    "run_id": "N3-Dropped-Heuristic"
+  }
+]

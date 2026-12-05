@@ -1,0 +1,15 @@
+{
+  "env_steps": 10000000,
+  "updates": 4884,
+  "optimizer_steps": 195360,
+  "best_score": 0.9121041666666667,
+  "best_step": 1401408,
+  "elapsed_seconds": 67569.05773864686,
+  "full_checkpoint": "/mnt/disk2/dym/uav_sac/runs/n3_dropped_baselines_10m/N3-Dropped-IPPO_seed0/checkpoints/full_010000000",
+  "status": "complete",
+  "evaluation_seconds": 8392.180782921612,
+  "io_seconds": 279.43762562423944,
+  "peak_rss_mib": 1460.05859375,
+  "sum_process_peak_rss_mib": 1460.05859375,
+  "peak_gpu_mib": 150.11669921875
+}

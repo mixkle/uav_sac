@@ -11,6 +11,7 @@ This repository contains the final **N3-Dropped** method and its eight paper abl
 | Best/Last results and confidence intervals | [`unified_best_last.csv`](analysis/n3_dropped_paper_ablation_test/metrics/unified_best_last.csv), [`paired_differences.csv`](analysis/n3_dropped_paper_ablation_test/metrics/paired_differences.csv) |
 | Individual trials and fixed-layout association audit | [`metrics/`](analysis/n3_dropped_paper_ablation_test/metrics/) |
 | Final model weights, step data and topology inputs | [Final experiment release](https://github.com/mixkle/uav_sac/releases/tag/n3-dropped-paper-final) |
+| Additional baselines: Gaussian IPPO, Heuristic Deployment and Centralized Greedy | [Comparison and data](analysis/n3_dropped_baselines_10m/README.md) |
 
 ## Quick start
 
